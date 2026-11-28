@@ -1,8 +1,8 @@
 package com.scc.dao;
 
 import java.sql.Connection;
-import java.sql.Statement;
 import java.sql.SQLException;
+import java.sql.Statement;
 
 public class DatabaseInitializer {
 
@@ -56,16 +56,20 @@ public class DatabaseInitializer {
                 )
                 """;
 
+        // user_id is nullable so a failed login with an unknown username can still be logged.
         String activityLogsTable = """
                 CREATE TABLE IF NOT EXISTS activity_logs (
                     log_id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    user_id INTEGER NOT NULL,
+                    user_id INTEGER,
                     action_type TEXT NOT NULL,
                     description TEXT,
                     timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                    FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
+                    FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE SET NULL
                 )
                 """;
+
+        String[] categories = {"Electronics", "Documents / IDs", "Bags", "Clothing",
+                "Accessories", "Keys", "Wallets", "Others"};
 
         try (Connection conn = DatabaseConnection.getConnection();
              Statement stmt = conn.createStatement()) {
@@ -75,6 +79,10 @@ public class DatabaseInitializer {
             stmt.execute(itemsTable);
             stmt.execute(claimsTable);
             stmt.execute(activityLogsTable);
+
+            for (String c : categories) {
+                stmt.executeUpdate("INSERT OR IGNORE INTO categories (category_name) VALUES ('" + c + "')");
+            }
 
             System.out.println("Database initialized.");
 
